@@ -84,7 +84,7 @@ class AndroidPublicationTest(unittest.TestCase):
 
     @unittest.skipUnless(os.environ.get("TEST_GRADLE_PUBLICATION") == "1", "enable for Java/Gradle integration")
     def test_gradle_publishes_complete_poms(self):
-        for metadata in (copy.deepcopy(self.metadata), self.legacy_metadata()):
+        for metadata in (copy.deepcopy(self.metadata), self.transport_metadata(), self.legacy_metadata()):
             with self.subTest(module_count=len(metadata["modules"])):
                 self.assert_gradle_publication(metadata)
 
@@ -96,6 +96,8 @@ class AndroidPublicationTest(unittest.TestCase):
             api["dependencies"].append({"module": "observability-transport-ws", "scope": "compile"})
             transport = next(m for m in metadata["modules"] if m["name"] == "observability-transport-ws")
             transport["dependencies"].append({"group": "com.squareup.okhttp3", "artifact": "okhttp", "version": "4.12.0", "scope": "runtime"})
+            if any(m["name"] == "observability-proto" for m in metadata["modules"]):
+                transport["dependencies"].append({"module": "observability-proto", "scope": "compile"})
         files = module.validate_bundle(*self.bundle(metadata))
         root = Path(__file__).resolve().parents[1]
         with tempfile.TemporaryDirectory() as directory:
@@ -139,8 +141,24 @@ class AndroidPublicationTest(unittest.TestCase):
 
     def legacy_metadata(self):
         metadata = copy.deepcopy(self.metadata)
-        metadata["modules"] = [m for m in metadata["modules"] if m["name"] != "observability-transport-ws"]
+        metadata["modules"] = [m for m in metadata["modules"] if m["name"] not in ("observability-transport-ws", "observability-proto")]
         return metadata
+
+    def transport_metadata(self):
+        metadata = copy.deepcopy(self.metadata)
+        metadata["modules"] = [m for m in metadata["modules"] if m["name"] != "observability-proto"]
+        return metadata
+
+    def test_five_module_transport_bundle(self):
+        metadata = self.transport_metadata()
+        files = module.validate_bundle(*self.bundle(metadata))
+        self.assertEqual(json.loads(files["publication.json"]), metadata)
+
+    def test_proto_without_transport_rejected(self):
+        metadata = copy.deepcopy(self.metadata)
+        metadata["modules"] = [m for m in metadata["modules"] if m["name"] != "observability-transport-ws"]
+        with self.assertRaisesRegex(ValueError, "Expected complete Android modules"):
+            module.validate_bundle(*self.bundle(metadata))
 
     def test_legacy_four_module_bundle(self):
         metadata = self.legacy_metadata()
