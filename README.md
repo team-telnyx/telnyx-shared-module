@@ -44,11 +44,12 @@ JitPack runs `jitpack.yml`: download the immutable Android bundle pinned in
 `android-release.json`, verify its checksum and per-AAR hashes/provenance, and
 run Gradle `publishToMavenLocal`. No private source or credentials reach JitPack.
 This is Android AAR/POM publication, not a common-source multiplatform
-publication. New transport-enabled candidates publish five modules with exact
+publication. New protobuf-enabled candidates publish six modules with exact
 internal version pins:
 `shared-foundation`, `observability-contract`, `observability-core`,
-`observability-transport-ws`, and `observability-api`. Existing four-module releases
-(such as 0.2.2) remain supported without a transport artifact. External
+`observability-proto`, `observability-transport-ws`, and `observability-api`.
+Existing five-module (transport, such as 0.2.3) and four-module releases (such as
+0.2.2) remain supported. External
 dependencies, runtime scopes and exclusions come from the private build's generated Android release POMs.
 
 After a complete release is approved and published, the native Android SDK adds:

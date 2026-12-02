@@ -9,7 +9,8 @@ if (!publicationFile.isFile()) {
 def modules = new JsonSlurper().parse(publicationFile).modules.collect { it.name }
 def baseModules = ['shared-foundation', 'observability-contract', 'observability-core', 'observability-api'] as Set
 def transportModules = baseModules + ['observability-transport-ws']
-if (!(modules.toSet() in [baseModules, transportModules]) || modules.size() != modules.toSet().size()) {
-    throw new GradleException('Expected complete Android modules (four legacy or five with transport)')
+def protoModules = transportModules + ['observability-proto']
+if (!(modules.toSet() in [baseModules, transportModules, protoModules]) || modules.size() != modules.toSet().size()) {
+    throw new GradleException('Expected complete Android modules (four legacy, five with transport or six with proto)')
 }
 modules.each { include it }

@@ -11,7 +11,9 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE_MODULES = {"shared-foundation", "observability-contract", "observability-core", "observability-api"}
-MODULES = BASE_MODULES | {"observability-transport-ws"}
+TRANSPORT_MODULES = BASE_MODULES | {"observability-transport-ws"}
+# Protobuf-enabled releases add observability-proto (transport-ws depends on it).
+MODULES = TRANSPORT_MODULES | {"observability-proto"}
 COORDINATE = re.compile(r"[A-Za-z0-9_.-]+")
 
 
@@ -22,8 +24,8 @@ def validate_bundle(data, release):
         metadata = json.loads(archive.read("publication.json"))
         names = [m["name"] for m in metadata["modules"]]
         module_names = set(names)
-        if module_names not in (BASE_MODULES, MODULES) or len(names) != len(module_names):
-            raise ValueError("Expected complete Android modules (four legacy or five with transport)")
+        if module_names not in (BASE_MODULES, TRANSPORT_MODULES, MODULES) or len(names) != len(module_names):
+            raise ValueError("Expected complete Android modules (four legacy, five with transport or six with proto)")
         expected = {"publication.json"} | {f"{name}.aar" for name in module_names}
         if len(archive.namelist()) != len(expected) or set(archive.namelist()) != expected:
             raise ValueError("Unexpected Android bundle entries")
